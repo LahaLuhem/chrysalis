@@ -505,9 +505,11 @@ build.
   `flutter` are `workflow_call` jobs, so the contexts they report change with the path gate: one
   name when skipped, three (`build (linux/amd64)`, `build (linux/arm64)`, `merge`) when it runs. A
   ruleset can only name fixed contexts, so requiring either spelling blocks every PR reporting the
-  other. `images-ok` in [`build_and_push.yml`](./.github/workflows/build_and_push.yml) `needs` all
-  three with `if: always()`, fails only on `failure` or `cancelled`, and so reports under one name
-  every time.
+  other. `images-ok` in [`build_and_push.yml`](./.github/workflows/build_and_push.yml) `needs` every
+  other job with `if: always()`, and so reports under one name every time.
+- **It passes only on `success` or `skipped`.** GitHub's docs leave out `abandoned`, the result of a
+  job no runner took, so a check for `failure` and `cancelled` would let it through. The `if:`s on
+  `base` and `flutter` go by the same two, or Flutter would publish on the old `android-sdk`.
 - **The ruleset is load-bearing, not decoration.** GitHub auto-merge waits only on *required*
   checks and ignores failing ones that aren't, so automerge with nothing required would merge broken
   builds. `master` requires `lint` and `images-ok` and nothing else. Renaming either job silently

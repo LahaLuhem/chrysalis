@@ -142,8 +142,7 @@ jobs:
       !cancelled()
       && needs.prepare.outputs.push == 'true'
       && needs.prepare.outputs.build_flutter == 'true'
-      && needs.android-sdk.result != 'failure'
-      && needs.android-sdk.result != 'cancelled'
+      && contains(fromJSON('["success", "skipped"]'), needs.android-sdk.result)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -179,10 +178,8 @@ jobs:
     if: >-
       !cancelled()
       && needs.prepare.outputs.build_flutter == 'true'
-      && needs.android-sdk.result != 'failure'
-      && needs.android-sdk.result != 'cancelled'
-      && needs.base.result != 'failure'
-      && needs.base.result != 'cancelled'
+      && contains(fromJSON('["success", "skipped"]'), needs.android-sdk.result)
+      && contains(fromJSON('["success", "skipped"]'), needs.base.result)
     permissions:
       contents: read
       packages: write
@@ -215,10 +212,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions: {}
     steps:
-      - name: Fail if any upstream job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+      # Names what passes, since GitHub has results its docs leave out. APPENDIX.md#renovate-automerge
+      - name: Fail unless every job succeeded or was skipped
+        shell: bash
         env:
-          RESULTS: prepare=${{ needs.prepare.result }} android-sdk=${{ needs.android-sdk.result }} base=${{ needs.base.result }} flutter=${{ needs.flutter.result }}
-        run: |
-          echo "$RESULTS"
-          exit 1
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result | IN("success", "skipped"))' <<< "$NEEDS"
